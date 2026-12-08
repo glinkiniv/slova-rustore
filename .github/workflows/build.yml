@@ -30,6 +30,7 @@ jobs:
           cd app
           cordova platform add android@13.0.0
           cordova plugin add cordova-plugin-yandex-ads || true
+          ls -la platforms/android/app/src/main/assets/www/index.html
           cordova build android --release -- --packageType=apk --keystore=../release-key.keystore --storePassword=123456 --alias=slova_key --password=123456
       - uses: actions/upload-artifact@v4
         with:
