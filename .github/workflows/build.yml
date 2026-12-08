@@ -22,7 +22,12 @@ jobs:
           python3 -c '
           import zipfile, os, shutil
           with zipfile.ZipFile("www.zip") as z:
-              z.extractall("tmp_www")
+              for info in z.infolist():
+                  try:
+                      info.filename = info.filename.encode("cp437").decode("cp866")
+                  except Exception:
+                      pass
+                  z.extract(info, "tmp_www")
           for root, dirs, files in os.walk("tmp_www"):
               if "index.html" in files:
                   for item in os.listdir(root):
@@ -36,7 +41,6 @@ jobs:
           cd app
           cordova platform add android
           cordova plugin add cordova-plugin-yandex-ads || true
-          ls -la platforms/android/app/src/main/assets/www/index.html
           cordova build android --release -- --packageType=apk --keystore=../release-key.keystore --storePassword=123456 --alias=slova_key --password=123456
       - uses: actions/upload-artifact@v4
         with:
