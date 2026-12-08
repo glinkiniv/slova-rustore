@@ -17,18 +17,24 @@ jobs:
       - name: Build Signed APK
         run: |
           npm install -g cordova
-          sudo apt-get update && sudo apt-get install -y unzip
           cordova create app ru.glinkiniv.slovagame "Слова из слова"
           rm -rf app/www/*
-          mkdir -p tmp_www
-          unzip -q www.zip -d tmp_www
-          INDEX_PATH=$(find tmp_www -name "index.html" | head -n 1)
-          if [ -z "$INDEX_PATH" ]; then echo "ERROR: index.html not found"; exit 1; fi
-          cp -r "$(dirname "$INDEX_PATH")"/* app/www/
+          python3 -c '
+          import zipfile, os, shutil
+          with zipfile.ZipFile("www.zip") as z:
+              z.extractall("tmp_www")
+          for root, dirs, files in os.walk("tmp_www"):
+              if "index.html" in files:
+                  for item in os.listdir(root):
+                      s = os.path.join(root, item)
+                      d = os.path.join("app/www", item)
+                      shutil.copytree(s, d) if os.path.isdir(s) else shutil.copy2(s, d)
+                  break
+          '
           cp config.xml app/config.xml
           keytool -genkey -v -keystore release-key.keystore -alias slova_key -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=glinkiniv, OU=Dev, O=glinkiniv, L=Yuzhnouralsk, S=Chelyabinsk, C=RU"
           cd app
-          cordova platform add android@13.0.0
+          cordova platform add android
           cordova plugin add cordova-plugin-yandex-ads || true
           ls -la platforms/android/app/src/main/assets/www/index.html
           cordova build android --release -- --packageType=apk --keystore=../release-key.keystore --storePassword=123456 --alias=slova_key --password=123456
