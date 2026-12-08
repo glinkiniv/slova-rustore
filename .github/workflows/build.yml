@@ -1,0 +1,52 @@
+name: Build Android AAB for RuStore
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js and Java 17
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Gradle and Cordova
+        run: |
+          npm install -g cordova
+          sudo apt-get update && sudo apt-get install -y gradle unzip
+
+      - name: Prepare Cordova Project
+        run: |
+          cordova create app ru.glinkiniv.slovagame "Слова из слова"
+          rm -rf app/www/*
+          unzip -q www.zip -d app/www
+          if [ -d "app/www/www" ]; then mv app/www/www/* app/www/ && rmdir app/www/www; fi
+          cp config.xml app/config.xml
+          cd app
+          cordova platform add android@13.0.0
+          cordova plugin add cordova-plugin-yandex-ads || true
+
+      - name: Generate Keystore and Build Signed AAB
+        run: |
+          keytool -genkey -v -keystore release-key.keystore -alias slova_key -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=glinkiniv, OU=Dev, O=glinkiniv, L=Yuzhnouralsk, S=Chelyabinsk, C=RU"
+          cd app
+          cordova build android --release -- --packageType=bundle --keystore=../release-key.keystore --storePassword=123456 --alias=slova_key --password=123456
+
+      - name: Upload AAB and Keystore
+        uses: actions/upload-artifact@v4
+        with:
+          name: rustore-release-files
+          path: |
+            app/platforms/android/app/build/outputs/bundle/release/app-release.aab
+            release-key.keystore
