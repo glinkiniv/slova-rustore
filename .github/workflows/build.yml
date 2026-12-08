@@ -20,8 +20,11 @@ jobs:
           sudo apt-get update && sudo apt-get install -y unzip
           cordova create app ru.glinkiniv.slovagame "Слова из слова"
           rm -rf app/www/*
-          unzip -q www.zip -d app/www
-          if [ -d "app/www/www" ]; then mv app/www/www/* app/www/ && rmdir app/www/www; fi
+          mkdir -p tmp_www
+          unzip -q www.zip -d tmp_www
+          INDEX_PATH=$(find tmp_www -name "index.html" | head -n 1)
+          if [ -z "$INDEX_PATH" ]; then echo "ERROR: index.html not found"; exit 1; fi
+          cp -r "$(dirname "$INDEX_PATH")"/* app/www/
           cp config.xml app/config.xml
           keytool -genkey -v -keystore release-key.keystore -alias slova_key -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=glinkiniv, OU=Dev, O=glinkiniv, L=Yuzhnouralsk, S=Chelyabinsk, C=RU"
           cd app
